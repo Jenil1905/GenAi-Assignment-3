@@ -51,7 +51,10 @@ dropZone.addEventListener("keydown", (e) => {
 dropZone.addEventListener("click", () => fileInput.click());
 
 fileInput.addEventListener("change", () => {
-  if (fileInput.files[0]) handleFile(fileInput.files[0]);
+  if (fileInput.files[0]) {
+    handleFile(fileInput.files[0]);
+    fileInput.value = ""; // clear so same file can be selected again if needed
+  }
 });
 
 /* ─────────────────────────────────────────
