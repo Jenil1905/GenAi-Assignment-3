@@ -71,7 +71,7 @@ Context from document:
 ${context}`;
 
   const response = await getOpenRouter().chat.completions.create({
-    model: "openai/gpt-4o:free",
+    model: "openai/gpt-4o-mini",
     temperature: 0.2,
     messages: [
       { role: "system", content: systemPrompt },
