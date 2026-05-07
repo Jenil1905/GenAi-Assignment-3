@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocChat — RAG-Powered Document Q&A</title>
+  <meta name="description" content="Upload any PDF or text document and ask questions about it. Powered by RAG — answers come from your document, not the internet." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ── Header ── -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+            <polyline points="10 9 9 9 8 9"/>
+          </svg>
+        </span>
+        <span class="logo-text">DocChat</span>
+        <span class="logo-badge">RAG</span>
+      </div>
+      <div class="header-meta" id="header-meta"></div>
+    </div>
+  </header>
+
+  <!-- ── Main Layout ── -->
+  <main class="app-layout">
+
+    <!-- Left sidebar — upload + document info -->
+    <aside class="sidebar" id="sidebar">
+
+      <!-- Upload panel (shown before a doc is loaded) -->
+      <section class="upload-panel" id="upload-panel">
+        <h2 class="panel-title">Upload a Document</h2>
+        <p class="panel-subtitle">PDF or plain text, up to 50 MB</p>
+
+        <div class="drop-zone" id="drop-zone" tabindex="0" role="button" aria-label="Drop your document here or click to browse">
+          <div class="drop-icon">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="16 16 12 12 8 16"/>
+              <line x1="12" y1="12" x2="12" y2="21"/>
+              <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/>
+            </svg>
+          </div>
+          <p class="drop-label">Drop your file here</p>
+          <p class="drop-or">or</p>
+          <label class="btn btn-outline" for="file-input">Browse Files</label>
+          <input type="file" id="file-input" accept=".pdf,.txt" hidden />
+        </div>
+
+        <!-- Upload progress -->
+        <div class="progress-wrap hidden" id="progress-wrap">
+          <div class="progress-bar-track">
+            <div class="progress-bar-fill" id="progress-bar"></div>
+          </div>
+          <p class="progress-label" id="progress-label">Processing…</p>
+        </div>
+
+        <p class="upload-error hidden" id="upload-error"></p>
+      </section>
+
+      <!-- Doc info panel (shown after upload) -->
+      <section class="doc-info hidden" id="doc-info">
+        <div class="doc-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+          </svg>
+        </div>
+        <p class="doc-name" id="doc-name"></p>
+        <div class="doc-stats">
+          <div class="stat">
+            <span class="stat-value" id="stat-pages">—</span>
+            <span class="stat-label">Pages</span>
+          </div>
+          <div class="stat-divider"></div>
+          <div class="stat">
+            <span class="stat-value" id="stat-chunks">—</span>
+            <span class="stat-label">Chunks</span>
+          </div>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="new-doc-btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Upload another document
+        </button>
+      </section>
+
+      <!-- Chunking info card -->
+      <section class="info-card">
+        <h3 class="info-card-title">How it works</h3>
+        <ol class="how-it-works">
+          <li><span class="step-num">1</span>Your doc is split into 1,000-char chunks with 200-char overlap</li>
+          <li><span class="step-num">2</span>Each chunk is embedded via OpenAI and stored in Qdrant</li>
+          <li><span class="step-num">3</span>Your question is embedded and the top-5 matching chunks are fetched</li>
+          <li><span class="step-num">4</span>GPT-4.1-mini answers using only those chunks — no hallucination</li>
+        </ol>
+      </section>
+
+    </aside>
+
+    <!-- Right panel — chat -->
+    <section class="chat-panel">
+
+      <!-- Empty state -->
+      <div class="chat-empty" id="chat-empty">
+        <div class="empty-graphic">
+          <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.3">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+        </div>
+        <p class="empty-title">No document loaded yet</p>
+        <p class="empty-sub">Upload a PDF or text file on the left to get started.</p>
+      </div>
+
+      <!-- Messages -->
+      <div class="messages" id="messages" aria-live="polite" aria-label="Chat messages"></div>
+
+      <!-- Input bar -->
+      <div class="input-bar" id="input-bar">
+        <div class="input-wrap">
+          <textarea
+            id="question-input"
+            class="question-input"
+            placeholder="Ask a question about your document…"
+            rows="1"
+            disabled
+            aria-label="Type your question"
+          ></textarea>
+          <button class="send-btn" id="send-btn" disabled aria-label="Send question">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="22" y1="2" x2="11" y2="13"/>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+            </svg>
+          </button>
+        </div>
+        <p class="input-hint">Answers are grounded in your document — sources shown after each reply</p>
+      </div>
+
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
