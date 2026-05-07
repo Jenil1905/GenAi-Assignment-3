@@ -1,11 +1,20 @@
-import { OpenAIEmbeddings } from "@langchain/openai";
+import { HuggingFaceInferenceEmbeddings } from "@langchain/community/embeddings/hf";
 import { QdrantVectorStore } from "@langchain/qdrant";
 import OpenAI from "openai";
 
-// lazy — we instantiate inside the function so the module loads fine even
-// when OPENAI_API_KEY hasn't been set yet (e.g. during local test starts)
-function getOpenAI() {
-  return new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+// Using OpenRouter — OpenAI-compatible API with free models like gpt-4o:free.
+// We instantiate lazily inside the function so the server starts fine
+// even if the env var hasn't been set yet (handy during local dev).
+function getOpenRouter() {
+  return new OpenAI({
+    apiKey: process.env.OPENROUTER_API_KEY,
+    baseURL: "https://openrouter.ai/api/v1",
+    defaultHeaders: {
+      // OpenRouter recommends sending these so they can attribute usage correctly
+      "HTTP-Referer": process.env.APP_URL || "http://localhost:3000",
+      "X-Title": "DocChat RAG",
+    },
+  });
 }
 
 /**
@@ -15,9 +24,10 @@ function getOpenAI() {
  */
 export async function answerQuestion(question, collectionId) {
   // --- 1. Connect to the right collection ---
-  const embeddings = new OpenAIEmbeddings({
-    model: "text-embedding-3-large",
-    apiKey: process.env.OPENAI_API_KEY,
+  // Must use the same embedding model that was used during ingestion
+  const embeddings = new HuggingFaceInferenceEmbeddings({
+    apiKey: process.env.HF_TOKEN,
+    model: "sentence-transformers/all-MiniLM-L6-v2",
   });
 
   const qdrantConfig = {
@@ -60,8 +70,8 @@ Rules:
 Context from document:
 ${context}`;
 
-  const response = await getOpenAI().chat.completions.create({
-    model: "gpt-4.1-mini",
+  const response = await getOpenRouter().chat.completions.create({
+    model: "openai/gpt-4o:free",
     temperature: 0.2,
     messages: [
       { role: "system", content: systemPrompt },

@@ -2,8 +2,8 @@ import path from "path";
 import fs from "fs";
 import { v4 as uuidv4 } from "uuid";
 import { PDFLoader } from "@langchain/community/document_loaders/fs/pdf";
+import { HuggingFaceInferenceEmbeddings } from "@langchain/community/embeddings/hf";
 import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
-import { OpenAIEmbeddings } from "@langchain/openai";
 import { QdrantVectorStore } from "@langchain/qdrant";
 
 /**
@@ -40,9 +40,11 @@ export async function ingestDocument(file) {
   const chunks = await splitter.splitDocuments(docs);
 
   // --- 3. Embed + store in Qdrant ---
-  const embeddings = new OpenAIEmbeddings({
-    model: "text-embedding-3-large",
-    apiKey: process.env.OPENAI_API_KEY,
+  // Using HuggingFace Inference API — free with any HF account token.
+  // all-MiniLM-L6-v2 is a solid general-purpose sentence embedding model.
+  const embeddings = new HuggingFaceInferenceEmbeddings({
+    apiKey: process.env.HF_TOKEN,
+    model: "sentence-transformers/all-MiniLM-L6-v2",
   });
 
   // Each upload gets its own collection so different docs don't bleed into each other

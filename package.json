@@ -9,6 +9,7 @@
     "dev": "node --watch server/index.js"
   },
   "dependencies": {
+    "@huggingface/inference": "^4.13.15",
     "@langchain/community": "^0.3.0",
     "@langchain/openai": "^0.3.0",
     "@langchain/qdrant": "^0.1.0",
